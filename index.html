@@ -48,6 +48,13 @@ th{background:var(--bg)}
 #akun button{padding:6px 12px}
 #akun td:last-child{text-align:right}
 #keluar{margin-top:8px}
+#grafik{margin-bottom:24px}
+#grafik select{width:auto;margin-bottom:8px}
+.bar{display:grid;grid-template-columns:52px 1fr 40px;gap:8px;align-items:center;margin:3px 0}
+.bar i{display:block;height:16px;background:var(--brand);border-radius:4px;min-width:2px}
+.bar b{text-align:right}
+td button{padding:4px 10px}
+#batal{display:none}
 </style>
 </head>
 <body>
@@ -79,7 +86,8 @@ th{background:var(--bg)}
 </section>
 
 <section class="full" id="admin" hidden>
-<h2>Pantauan pengunjung</h2><div id="ringkas" class="gulir"></div>
+<h2>Pergerakan pengunjung</h2><div id="grafik"><select id="hariPilih" aria-label="Pilih tanggal"></select><p id="sorot"></p><div id="batang"></div></div>
+<h2>Rekap</h2><div id="ringkas" class="gulir"></div>
 <h2>Akun petugas</h2>
 <form id="baru" autocomplete="off"><div><label for="u">Username petugas baru</label><input id="u" required autocapitalize="none"></div><div><label for="p">Kata sandi (min. 6 karakter)</label><input id="p" required minlength="6"></div><button class="utama">Buat akun petugas</button><p id="hasil" role="status"></p></form>
 <table><tbody id="akun"></tbody></table>
@@ -87,13 +95,14 @@ th{background:var(--bg)}
 <section class="full">
 <h2>Daftar pengunjung</h2>
 <input id="cari" type="search" placeholder="Cari nama atau nomor WhatsApp" aria-label="Cari pengunjung">
-<div class="aksi"><button id="unduh">Unduh CSV</button><button id="batal">Hapus registrasi terakhir saya</button></div>
-<div class="gulir"><table><thead><tr><th>No</th><th>Waktu</th><th>Nama</th><th>WhatsApp</th><th>Kelamin</th><th>Usia</th><th>Orang</th><th>Info</th><th>Petugas</th></tr></thead><tbody id="isi"></tbody></table></div>
+<div class="aksi"><button id="unduh">Unduh laporan Excel</button><button id="batal">Hapus registrasi terakhir saya</button></div>
+<div class="gulir"><table><thead><tr><th>No</th><th>Waktu</th><th>Nama</th><th>WhatsApp</th><th>Kelamin</th><th>Usia</th><th>Orang</th><th>Info</th><th>Petugas</th><th>Aksi</th></tr></thead><tbody id="isi"></tbody></table></div>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
 const KEY='salebration-pengunjung', $=id=>document.getElementById(id);
 // GANTI dengan konfigurasi dari Firebase Console > Project settings > Your apps
@@ -110,14 +119,38 @@ const tgl=t=>new Date(t).toLocaleDateString('id-ID');
 const jam=t=>new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const baris=d=>[d.no,jam(d.t),d.nama,d.hp,d.jk,d.usia,d.jml,d.info,d.petugas];
 const orang=a=>a.reduce((s,d)=>s+d.jml,0);
+const jamKe=t=>String(new Date(t).getHours()).padStart(2,'0')+'.00';
+const REKAP=[['Tanggal',d=>tgl(d.t)],['Jam',d=>jamKe(d.t)],['Petugas',d=>d.petugas],['Jenis kelamin',d=>d.jk],['Usia',d=>d.usia],['Tahu dari',d=>d.info]];
+function hitungPer(a,kunci){const m={};a.forEach(d=>{const k=kunci(d);m[k]=(m[k]||0)+d.jml});return Object.entries(m)}
+function grafik(){
+  const hari=[...new Set(data.map(d=>tgl(d.t)))], sel=$('hariPilih');
+  const pilih=hari.includes(sel.value)&&sel.dataset.manual?sel.value:hari[hari.length-1];
+  sel.replaceChildren(...hari.map(h=>new Option(h,h)));if(pilih)sel.value=pilih;
+  const isiHari=data.filter(d=>tgl(d.t)===pilih), m=Object.fromEntries(hitungPer(isiHari,d=>new Date(d.t).getHours()));
+  const jam=[...new Set([10,11,12,13,14,15,16,17,18,19,20,...Object.keys(m).map(Number)])].sort((a,b)=>a-b);
+  const maks=Math.max(1,...Object.values(m));
+  const puncak=jam.find(h=>m[h]===maks), baru=orang(data.filter(d=>Date.now()-d.t<3600000));
+  $('sorot').textContent=isiHari.length?`${orang(isiHari)} orang pada tanggal ini. Jam tersibuk ${puncak}.00 (${maks} orang). 60 menit terakhir: ${baru} orang.`:'Belum ada data pengunjung.';
+  $('batang').replaceChildren(...jam.map(h=>{
+    const div=document.createElement('div');div.className='bar';
+    const l=document.createElement('span'),w=document.createElement('span'),g=document.createElement('i'),n=document.createElement('b');
+    l.textContent=String(h).padStart(2,'0')+'.00';g.style.width=((m[h]||0)/maks*100)+'%';n.textContent=m[h]||0;
+    w.append(g);div.append(l,w,n);return div}));
+}
 function ringkas(){
-  const blok=(judul,kunci)=>{
-    const m={};data.forEach(d=>{const k=kunci(d);m[k]=(m[k]||0)+d.jml});
+  grafik();
+  $('ringkas').replaceChildren(...REKAP.map(([judul,kunci])=>{
     const t=document.createElement('table'), h=t.createTHead().insertRow();
     [judul,'Orang'].forEach(v=>h.insertCell().textContent=v);
-    Object.entries(m).forEach(e=>{const tr=t.insertRow();e.forEach(v=>tr.insertCell().textContent=v)});
-    return t};
-  $('ringkas').replaceChildren(blok('Tanggal',d=>tgl(d.t)),blok('Jam',d=>String(new Date(d.t).getHours()).padStart(2,'0')+'.00'),blok('Petugas',d=>d.petugas),blok('Jenis kelamin',d=>d.jk),blok('Usia',d=>d.usia),blok('Tahu dari',d=>d.info));
+    hitungPer(data,kunci).forEach(e=>{const tr=t.insertRow();e.forEach(v=>tr.insertCell().textContent=v)});
+    return t}));
+}
+let hapusNo=0, waktuHapus;
+async function hapus(no){
+  clearTimeout(waktuHapus);
+  if(hapusNo!==no){hapusNo=no;tampil();waktuHapus=setTimeout(()=>{hapusNo=0;tampil()},4000);return}
+  hapusNo=0;tampil();
+  try{await col.doc(String(no)).delete()}catch(err){alert('Gagal menghapus ('+err.code+').')}
 }
 function tampil(){
   ringkas();
@@ -128,7 +161,13 @@ function tampil(){
   $('total').textContent=orang(data);$('daftar').textContent=data.length;
   $('isi').replaceChildren(...data.filter(d=>(d.nama+' '+d.hp).toLowerCase().includes(q)).reverse().map(d=>{
     const tr=document.createElement('tr');
-    baris(d).forEach(v=>tr.insertCell().textContent=v);return tr}));
+    baris(d).forEach(v=>tr.insertCell().textContent=v);
+    const sel=tr.insertCell();
+    if(saya==='admin'||d.petugas===saya){
+      const b=document.createElement('button');b.type='button';
+      b.textContent=hapusNo===d.no?'Yakin hapus?':'Hapus';b.onclick=()=>hapus(d.no);sel.append(b);
+    }
+    return tr}));
 }
 $('f').onsubmit=async e=>{
   e.preventDefault();
@@ -157,12 +196,34 @@ $('batal').onclick=async()=>{
   const no=yakin;yakin=0;$('batal').textContent='Hapus registrasi terakhir saya';
   try{await col.doc(String(no)).delete()}catch(err){$('pesan').textContent='Gagal menghapus ('+err.code+').'}
 };
+function buatExcel(){
+  const wb=new ExcelJS.Workbook();
+  const kepala=row=>row.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFC2185B'}}});
+  const garis=row=>row.eachCell({includeEmpty:true},c=>{const g={style:'thin',color:{argb:'FFBBBBBB'}};c.border={top:g,left:g,bottom:g,right:g}});
+  const judul=(ws,t)=>{ws.addRow([t]).font={bold:true,size:14};ws.addRow(['SALEbration, 29–31 Januari 2027, Nirmana Falatehan, Blok M']);ws.addRow(['Diunduh: '+new Date().toLocaleString('id-ID')]);ws.addRow([])};
+  const tabel=(ws,head,isi)=>{const h=ws.addRow(head);kepala(h);garis(h);isi.forEach(v=>garis(ws.addRow(v)))};
+  const a=wb.addWorksheet('Ringkasan');a.columns=[{width:28},{width:18}];
+  judul(a,'Ringkasan Pengunjung');
+  tabel(a,['Keterangan','Jumlah'],[['Total registrasi',data.length],['Total orang (termasuk rombongan)',orang(data)]]);
+  REKAP.forEach(([nama,kunci])=>{a.addRow([]);tabel(a,[nama,'Orang'],hitungPer(data,kunci))});
+  const b=wb.addWorksheet('Data Pengunjung',{views:[{state:'frozen',ySplit:5}]});
+  [8,14,8,28,18,15,13,13,22,14].forEach((w,i)=>b.getColumn(i+1).width=w);
+  judul(b,'Daftar Pengunjung');
+  tabel(b,['No','Tanggal','Jam','Nama','WhatsApp','Jenis kelamin','Usia','Jumlah orang','Tahu acara dari','Petugas'],
+    data.map(d=>[d.no,tgl(d.t),new Date(d.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),d.nama,d.hp||'-',d.jk,d.usia,d.jml,d.info,d.petugas]));
+  b.autoFilter={from:'A5',to:'J5'};
+  const k=wb.addWorksheet('Keterangan');k.columns=[{width:20},{width:70}];
+  tabel(k,['Kolom','Arti'],[['No','Nomor registrasi. Nomor yang dihapus tidak dipakai lagi.'],['Tanggal dan Jam','Waktu pengunjung didaftarkan.'],['Jumlah orang','Pendaftar beserta rombongannya.'],['Jenis kelamin, Usia','Data pendaftar saja, bukan seluruh rombongan.'],['Petugas','Akun yang mendaftarkan.']]);
+  return wb;
+}
 $('unduh').onclick=async()=>{
-  const sel=v=>{let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
-  const csv='\ufeff'+[['No','Waktu','Nama','WhatsApp','Jenis kelamin','Usia','Jumlah orang','Info','Petugas'],...data.map(baris)].map(r=>r.map(sel).join(';')).join('\r\n');
-  const filename='pengunjung-salebration.csv';
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=filename;a.click();
+  try{
+    const isi=await buatExcel().xlsx.writeBuffer();
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([isi]));
+    a.download='laporan-pengunjung-salebration.xlsx';a.click();
+  }catch(err){$('status').textContent='Gagal membuat file Excel. Muat ulang halaman.'}
 };
+$('hariPilih').onchange=e=>{e.target.dataset.manual=1;grafik()};
 if(firebaseConfig.apiKey.startsWith('ISI_')){$('login').hidden=false;$('galat').textContent='Konfigurasi Firebase belum diisi di dalam file ini.';$('login').onsubmit=e=>e.preventDefault()}
 else{
   firebase.initializeApp(firebaseConfig);
