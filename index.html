@@ -154,7 +154,7 @@ else{
   firebase.initializeApp(firebaseConfig);
   const auth=firebase.auth();db=firebase.firestore();col=db.collection('salebration_pengunjung');
   $('login').onsubmit=async e=>{e.preventDefault();$('galat').textContent='Memeriksa…';
-    try{await auth.signInWithEmailAndPassword($('email').value.trim().toLowerCase()+'@salebration.local',$('sandi').value)}catch(err){$('galat').textContent='Gagal masuk. Periksa username, kata sandi, dan internet.'}};
+    try{await auth.signInWithEmailAndPassword($('email').value.trim().toLowerCase().split('@')[0]+'@salebration.local',$('sandi').value)}catch(err){$('galat').textContent='Gagal masuk ('+err.code+'). Periksa username, kata sandi, dan internet.'}};
   $('keluar').onclick=()=>auth.signOut();
   const daftar=db.collection('salebration_petugas');
   let stopAkun=null;
