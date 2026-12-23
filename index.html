@@ -34,6 +34,20 @@ button{cursor:pointer;width:auto;font-weight:600}
 table{width:100%;border-collapse:collapse;white-space:nowrap}
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 #login{max-width:380px;margin:40px auto;padding:16px}[hidden]{display:none!important}
+main.bos>section{grid-column:1/-1}
+.bos .tiket{display:none}
+.bos .angka{margin:0 0 12px}
+.angka>div{border:1px solid var(--line);border-radius:10px;padding:10px}
+#ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:24px;align-items:start}
+#ringkas table{border:1px solid var(--line)}
+th{background:var(--bg)}
+#ringkas td:last-child,#ringkas th:last-child{text-align:right}
+#baru{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;align-items:end;margin-bottom:12px}
+#baru .utama{margin:0;padding:11px;font-size:1rem}
+#hasil{grid-column:1/-1;margin:0}
+#akun button{padding:6px 12px}
+#akun td:last-child{text-align:right}
+#keluar{margin-top:8px}
 </style>
 </head>
 <body>
@@ -67,7 +81,7 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 <section class="full" id="admin" hidden>
 <h2>Pantauan pengunjung</h2><div id="ringkas" class="gulir"></div>
 <h2>Akun petugas</h2>
-<form id="baru" autocomplete="off"><label for="u">Username petugas baru</label><input id="u" required autocapitalize="none"><label for="p">Kata sandi (minimal 6 karakter)</label><input id="p" required minlength="6"><button class="utama">Buat akun petugas</button><p id="hasil" role="status"></p></form>
+<form id="baru" autocomplete="off"><div><label for="u">Username petugas baru</label><input id="u" required autocapitalize="none"></div><div><label for="p">Kata sandi (min. 6 karakter)</label><input id="p" required minlength="6"></div><button class="utama">Buat akun petugas</button><p id="hasil" role="status"></p></form>
 <table><tbody id="akun"></tbody></table>
 </section>
 <section class="full">
@@ -180,7 +194,7 @@ else{
     if(!u){$('sandi').value='';return}
     saya=u.email.split('@')[0];
     const bos=u.email==='admin@salebration.local';
-    $('admin').hidden=!bos;$('unduh').hidden=!bos;
+    $('admin').hidden=!bos;document.querySelector('main').classList.toggle('bos',bos);$('unduh').hidden=!bos;
     $('kolomForm').hidden=bos;$('batal').hidden=bos;
     if(bos)stopAkun=daftar.onSnapshot(snap=>$('akun').replaceChildren(...snap.docs.map(d=>{
       const tr=document.createElement('tr'), a=d.data(), b=document.createElement('button');
