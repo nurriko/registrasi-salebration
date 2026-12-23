@@ -55,57 +55,46 @@ th{background:var(--bg)}
 .bar b{text-align:right}
 td button{padding:4px 10px}
 #batal{display:none}
+#publik,#login{max-width:420px;margin:0 auto;padding:16px}
+#qr{background:#fff;padding:16px;width:max-content;max-width:100%;margin:0 auto 12px}
+#qr img,#qr canvas{max-width:100%;height:auto}
+#notif{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9;border:2px solid #1d1640;background:var(--tix);color:#1d1640;border-radius:10px;padding:14px;font-weight:600;text-align:center}
+.tiket a{color:inherit}
 </style>
 </head>
 <body>
-<form id="login" hidden><h2>Masuk petugas</h2><label for="email">Username</label><input id="email" required autocomplete="username" autocapitalize="none" spellcheck="false"><label for="sandi">Kata sandi</label><input id="sandi" type="password" required autocomplete="current-password"><button class="utama">Masuk</button><p id="galat" role="status">Menghubungkan…</p></form>
-<main hidden>
-<header><h1>Registrasi Pengunjung SALEbration</h1><p>29–31 Januari 2027, Nirmana Falatehan, Blok M · 10.00–21.00</p></header>
-
-<section id="kolomForm">
-<form id="f" autocomplete="off">
-<label for="nama">Nama pengunjung</label><input id="nama" required maxlength="60">
-<label for="hp">No. WhatsApp (opsional)</label><input id="hp" inputmode="tel" maxlength="20">
-<label for="jk">Jenis kelamin</label><select id="jk"><option>Perempuan</option><option>Laki-laki</option></select>
-<label for="usia">Kelompok usia</label><select id="usia"><option>Di bawah 18</option><option selected>18–24</option><option>25–34</option><option>35–44</option><option>45 ke atas</option></select>
-<label for="jml">Jumlah orang (termasuk pendaftar)</label><input id="jml" type="number" min="1" max="50" value="1" required>
-<label for="info">Tahu acara dari</label><select id="info"><option>Instagram</option><option>TikTok</option><option>Teman atau keluarga</option><option>Tenant</option><option>Lewat lokasi</option><option>Lainnya</option></select>
-<button class="utama">Daftarkan pengunjung</button>
-<div id="pesan" role="status"></div>
-</form>
-</section>
-
-<section>
-<div class="tiket">Nomor registrasi terakhir<b id="no">–</b><span id="siapa">Belum ada pengunjung</span></div>
-<div class="angka">
-<div><b id="hari">0</b><span>orang hari ini</span></div>
-<div><b id="total">0</b><span>total orang</span></div>
-<div><b id="daftar">0</b><span>registrasi</span></div>
+<div id="publik" hidden>
+<h1>Registrasi SALEbration</h1><p>Isi data Anda sebelum masuk. Satu orang satu formulir.</p>
+<form id="f"><label for="nama">Nama</label><input id="nama" required maxlength="60" autocomplete="name">
+<label for="hp">No. WhatsApp</label><input id="hp" type="tel" required maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx">
+<label for="tipe">Anda datang sebagai</label><select id="tipe" required><option value="">Pilih salah satu</option><option>Customer biasa</option><option>Jastiper</option></select>
+<label for="jk">Jenis kelamin</label><select id="jk" required><option value="">Pilih</option><option>Perempuan</option><option>Laki-laki</option></select>
+<label for="usia">Kelompok usia</label><select id="usia" required><option value="">Pilih</option><option>Di bawah 18</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45 ke atas</option></select>
+<label for="info">Tahu acara dari</label><select id="info" required><option value="">Pilih</option><option>Instagram</option><option>TikTok</option><option>Teman atau keluarga</option><option>Tenant</option><option>Lewat lokasi</option><option>Lainnya</option></select>
+<p>Data dipakai hanya untuk keperluan acara SALEbration.</p><button class="utama">Kirim</button><p id="pesan" role="status"></p></form>
+<div id="sukses" class="tiket" hidden>Nomor registrasi Anda<b id="no"></b><span id="siapa"></span><p style="color:inherit">Tunjukkan layar ini ke petugas.</p></div>
 </div>
-<p id="status" role="status"></p><p>Data tersambung antar perangkat. Gunakan hanya untuk keperluan acara.</p><button id="keluar" type="button">Keluar</button>
-</section>
-
+<form id="login" hidden><h2>Masuk petugas</h2><label for="email">Username</label><input id="email" required autocomplete="username" autocapitalize="none"><label for="sandi">Kata sandi</label><input id="sandi" type="password" required autocomplete="current-password"><button class="utama">Masuk</button><p id="galat" role="status"></p></form>
+<div id="notif" role="alert" hidden></div>
+<main hidden>
+<header><h1>Registrasi Pengunjung SALEbration</h1><p id="status" role="status"></p><div class="aksi"><button id="suara" type="button">Aktifkan suara notifikasi</button><button id="keluar" type="button">Keluar</button></div></header>
+<section id="kolomQr"><h2>Pengunjung scan QR ini</h2><div id="qr"></div><p><a id="tautan" target="_blank" style="color:var(--brand)">Buka formulir</a></p></section>
+<section><div class="angka"><div><b id="hari">0</b><span>hari ini</span></div><div><b id="total">0</b><span>total</span></div><div><b id="jastip">0</b><span>jastiper</span></div></div></section>
 <section class="full" id="admin" hidden>
 <h2>Pergerakan pengunjung</h2><div id="grafik"><select id="hariPilih" aria-label="Pilih tanggal"></select><p id="sorot"></p><div id="batang"></div></div>
-<h2>Rekap</h2><div id="ringkas" class="gulir"></div>
-<h2>Akun petugas</h2>
-<form id="baru" autocomplete="off"><div><label for="u">Username petugas baru</label><input id="u" required autocapitalize="none"></div><div><label for="p">Kata sandi (min. 6 karakter)</label><input id="p" required minlength="6"></div><button class="utama">Buat akun petugas</button><p id="hasil" role="status"></p></form>
-<table><tbody id="akun"></tbody></table>
+<h2>Rekap</h2><div id="ringkas"></div>
+<h2>Akun petugas</h2><form id="baru" autocomplete="off"><div><label for="u">Username petugas baru</label><input id="u" required autocapitalize="none"></div><div><label for="p">Kata sandi (min. 6 karakter)</label><input id="p" required minlength="6"></div><button class="utama">Buat akun petugas</button><p id="hasil" role="status"></p></form><table><tbody id="akun"></tbody></table>
 </section>
-<section class="full">
-<h2>Daftar pengunjung</h2>
-<input id="cari" type="search" placeholder="Cari nama atau nomor WhatsApp" aria-label="Cari pengunjung">
-<div class="aksi"><button id="unduh">Unduh laporan Excel</button><button id="batal">Hapus registrasi terakhir saya</button></div>
-<div class="gulir"><table><thead><tr><th>No</th><th>Waktu</th><th>Nama</th><th>WhatsApp</th><th>Kelamin</th><th>Usia</th><th>Orang</th><th>Info</th><th>Petugas</th><th>Aksi</th></tr></thead><tbody id="isi"></tbody></table></div>
-</section>
+<section class="full"><h2>Daftar pengunjung</h2><input id="cari" type="search" placeholder="Cari nama atau WhatsApp" aria-label="Cari">
+<div class="aksi"><button id="unduh">Unduh laporan Excel</button></div>
+<div class="gulir"><table><thead><tr><th>No</th><th>Waktu</th><th>Nama</th><th>WhatsApp</th><th>Jenis</th><th>Kelamin</th><th>Usia</th><th>Info</th><th>Aksi</th></tr></thead><tbody id="isi"></tbody></table></div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
-<script>
-const KEY='salebration-pengunjung', $=id=>document.getElementById(id);
-// GANTI dengan konfigurasi dari Firebase Console > Project settings > Your apps
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>const $=id=>document.getElementById(id);
 const firebaseConfig={
   apiKey:"AIzaSyDaDzAkAaw6A9Di7hRQJGCg9OJoHh7DTws",
   authDomain:"salebration-3d03d.firebaseapp.com",
@@ -114,14 +103,44 @@ const firebaseConfig={
   messagingSenderId:"427072789588",
   appId:"1:427072789588:web:c02a9c709763493b65a1c1"
 };
-let data=[], db, col, saya='', stop=null, yakin=0;
-const tgl=t=>new Date(t).toLocaleDateString('id-ID');
-const jam=t=>new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-const baris=d=>[d.no,jam(d.t),d.nama,d.hp,d.jk,d.usia,d.jml,d.info,d.petugas];
-const orang=a=>a.reduce((s,d)=>s+d.jml,0);
+firebase.initializeApp(firebaseConfig);
+const db=firebase.firestore(), col=db.collection('salebration_pengunjung'), hitung=db.doc('salebration_meta/counter'), wa=db.collection('salebration_wa');
+const tgl=t=>new Date(t).toLocaleDateString('id-ID'), jam=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}), orang=a=>a.length;
+const hariIni=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+function formPublik(){
+  $('publik').hidden=false;
+  const tiket=v=>{$('f').hidden=true;$('sukses').hidden=false;$('no').textContent=String(v.no).padStart(3,'0');$('siapa').textContent=v.nama+', '+v.hari};
+  try{const v=JSON.parse(localStorage.getItem('salebration-tiket'));if(v&&v.hari===hariIni())tiket(v)}catch(e){}
+  $('f').onsubmit=async e=>{
+    e.preventDefault();
+    const nama=$('nama').value.trim(), hp=$('hp').value.replace(/\D/g,'').replace(/^0/,'62'), tombol=$('f').querySelector('button');
+    if(!nama){$('pesan').textContent='Isi nama Anda.';return}
+    if(!/^62\d{8,13}$/.test(hp)){$('pesan').textContent='Nomor WhatsApp belum benar. Contoh: 081234567890.';return}
+    tombol.disabled=true;$('pesan').textContent='Mengirim…';
+    const waId=hariIni()+'_'+hp;
+    for(let coba=1;;coba++){
+      try{
+        const no=await db.runTransaction(async tx=>{
+          const c=await tx.get(hitung), n=(c.exists?c.data().no:0)+1;
+          tx.set(hitung,{no:n});
+          tx.set(col.doc(String(n)),{no:n,nama,hp,waId,tipe:$('tipe').value,jk:$('jk').value,usia:$('usia').value,info:$('info').value,t:firebase.firestore.FieldValue.serverTimestamp()});
+          tx.set(wa.doc(waId),{no:n});return n;
+        });
+        const v={no,nama,hari:hariIni()};
+        try{localStorage.setItem('salebration-tiket',JSON.stringify(v))}catch(e){}
+        tiket(v);return;
+      }catch(err){
+        if(coba<6){await new Promise(r=>setTimeout(r,300+Math.random()*700));continue}
+        $('pesan').textContent=err.code==='permission-denied'?'Gagal. Nomor ini mungkin sudah terdaftar hari ini. Hubungi petugas.':'Gagal mengirim ('+err.code+'). Periksa internet lalu coba lagi.';
+        tombol.disabled=false;return;
+      }
+    }
+  };
+}
+let data=[], saya='', stop=null, stopAkun=null, hapusNo=0, waktuHapus, audio, waktuNotif;
 const jamKe=t=>String(new Date(t).getHours()).padStart(2,'0')+'.00';
-const REKAP=[['Tanggal',d=>tgl(d.t)],['Jam',d=>jamKe(d.t)],['Petugas',d=>d.petugas],['Jenis kelamin',d=>d.jk],['Usia',d=>d.usia],['Tahu dari',d=>d.info]];
-function hitungPer(a,kunci){const m={};a.forEach(d=>{const k=kunci(d);m[k]=(m[k]||0)+d.jml});return Object.entries(m)}
+const REKAP=[['Tanggal',d=>tgl(d.t)],['Jam',d=>jamKe(d.t)],['Jenis pengunjung',d=>d.tipe],['Jenis kelamin',d=>d.jk],['Usia',d=>d.usia],['Tahu dari',d=>d.info]];
+function hitungPer(a,kunci){const m={};a.forEach(d=>{const k=kunci(d);m[k]=(m[k]||0)+1});return Object.entries(m)}
 function grafik(){
   const hari=[...new Set(data.map(d=>tgl(d.t)))], sel=$('hariPilih');
   const pilih=hari.includes(sel.value)&&sel.dataset.manual?sel.value:hari[hari.length-1];
@@ -145,57 +164,28 @@ function ringkas(){
     hitungPer(data,kunci).forEach(e=>{const tr=t.insertRow();e.forEach(v=>tr.insertCell().textContent=v)});
     return t}));
 }
-let hapusNo=0, waktuHapus;
-async function hapus(no){
+async function hapus(d){
   clearTimeout(waktuHapus);
-  if(hapusNo!==no){hapusNo=no;tampil();waktuHapus=setTimeout(()=>{hapusNo=0;tampil()},4000);return}
-  hapusNo=0;tampil();
-  try{await col.doc(String(no)).delete()}catch(err){alert('Gagal menghapus ('+err.code+').')}
+  if(hapusNo!==d.no){hapusNo=d.no;tampil();waktuHapus=setTimeout(()=>{hapusNo=0;tampil()},4000);return}
+  hapusNo=0;
+  try{const b=db.batch();b.delete(col.doc(String(d.no)));b.delete(wa.doc(d.waId));await b.commit()}catch(err){alert('Gagal menghapus ('+err.code+').')}
 }
 function tampil(){
-  ringkas();
-  const q=$('cari').value.toLowerCase(), akhir=data[data.length-1];
-  $('no').textContent=akhir?String(akhir.no).padStart(3,'0'):'–';
-  $('siapa').textContent=akhir?`${akhir.nama}, ${akhir.jml} orang`:'Belum ada pengunjung';
-  $('hari').textContent=orang(data.filter(d=>tgl(d.t)===tgl(Date.now())));
-  $('total').textContent=orang(data);$('daftar').textContent=data.length;
+  if(saya==='admin')ringkas();
+  const q=$('cari').value.toLowerCase();
+  $('hari').textContent=data.filter(d=>tgl(d.t)===tgl(Date.now())).length;$('total').textContent=data.length;
+  $('jastip').textContent=data.filter(d=>d.tipe==='Jastiper').length;
   $('isi').replaceChildren(...data.filter(d=>(d.nama+' '+d.hp).toLowerCase().includes(q)).reverse().map(d=>{
     const tr=document.createElement('tr');
-    baris(d).forEach(v=>tr.insertCell().textContent=v);
-    const sel=tr.insertCell();
-    if(saya==='admin'||d.petugas===saya){
-      const b=document.createElement('button');b.type='button';
-      b.textContent=hapusNo===d.no?'Yakin hapus?':'Hapus';b.onclick=()=>hapus(d.no);sel.append(b);
-    }
-    return tr}));
+    [d.no,tgl(d.t)+' '+jam(d.t),d.nama,d.hp,d.tipe,d.jk,d.usia,d.info].forEach(v=>tr.insertCell().textContent=v);
+    const b=document.createElement('button');b.textContent=hapusNo===d.no?'Yakin hapus?':'Hapus';b.onclick=()=>hapus(d);tr.insertCell().append(b);return tr}));
 }
-$('f').onsubmit=async e=>{
-  e.preventDefault();
-  const nama=$('nama').value.trim(), hp=$('hp').value.replace(/[^\d+]/g,''), tombol=e.target.querySelector('.utama');
-  if(!nama){$('pesan').textContent='Isi nama pengunjung.';return}
-  if(!navigator.onLine){$('pesan').textContent='Tidak ada internet. Sambungkan lalu daftarkan lagi.';return}
-  const lama=hp&&data.find(d=>d.hp===hp&&tgl(d.t)===tgl(Date.now()));
-  if(lama){$('pesan').textContent=`Nomor ini sudah terdaftar hari ini: ${lama.nama}, no. ${lama.no}.`;return}
-  const isian={t:Date.now(),nama,hp,jk:$('jk').value,usia:$('usia').value,jml:+$('jml').value,info:$('info').value,petugas:saya};
-  const hitung=db.doc('salebration_meta/counter');
-  tombol.disabled=true;$('pesan').textContent='Menyimpan…';
-  try{
-    const no=await db.runTransaction(async tx=>{
-      const c=await tx.get(hitung), n=(c.exists?c.data().no:0)+1;
-      tx.set(hitung,{no:n});tx.set(col.doc(String(n)),{no:n,...isian});return n;
-    });
-    $('pesan').textContent=`${nama} terdaftar dengan nomor ${no}.`;$('f').reset();$('nama').focus();
-  }catch(err){$('pesan').textContent='Gagal menyimpan ('+err.code+'). Coba lagi.'}
-  tombol.disabled=false;
-};
-$('cari').oninput=tampil;
-$('batal').onclick=async()=>{
-  const akhir=data.filter(d=>d.petugas===saya).pop();
-  if(!akhir)return;
-  if(!yakin){yakin=akhir.no;$('batal').textContent=`Ketuk lagi untuk hapus no. ${akhir.no}`;setTimeout(()=>{yakin=0;$('batal').textContent='Hapus registrasi terakhir saya'},4000);return}
-  const no=yakin;yakin=0;$('batal').textContent='Hapus registrasi terakhir saya';
-  try{await col.doc(String(no)).delete()}catch(err){$('pesan').textContent='Gagal menghapus ('+err.code+').'}
-};
+function beritahu(d){
+  $('notif').textContent=`Registrasi baru: no. ${d.no}, ${d.nama} (${d.tipe})`;$('notif').hidden=false;
+  clearTimeout(waktuNotif);waktuNotif=setTimeout(()=>$('notif').hidden=true,8000);
+  if(navigator.vibrate)navigator.vibrate(200);
+  if(audio){const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.25)}
+}
 function buatExcel(){
   const wb=new ExcelJS.Workbook();
   const kepala=row=>row.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFC2185B'}}});
@@ -204,16 +194,15 @@ function buatExcel(){
   const tabel=(ws,head,isi)=>{const h=ws.addRow(head);kepala(h);garis(h);isi.forEach(v=>garis(ws.addRow(v)))};
   const a=wb.addWorksheet('Ringkasan');a.columns=[{width:28},{width:18}];
   judul(a,'Ringkasan Pengunjung');
-  tabel(a,['Keterangan','Jumlah'],[['Total registrasi',data.length],['Total orang (termasuk rombongan)',orang(data)]]);
+  tabel(a,['Keterangan','Jumlah'],[['Total registrasi',data.length],['Customer biasa',data.filter(d=>d.tipe==='Customer biasa').length],['Jastiper',data.filter(d=>d.tipe==='Jastiper').length]]);
   REKAP.forEach(([nama,kunci])=>{a.addRow([]);tabel(a,[nama,'Orang'],hitungPer(data,kunci))});
   const b=wb.addWorksheet('Data Pengunjung',{views:[{state:'frozen',ySplit:5}]});
-  [8,14,8,28,18,15,13,13,22,14].forEach((w,i)=>b.getColumn(i+1).width=w);
+  [8,14,8,28,18,18,15,13,22].forEach((w,i)=>b.getColumn(i+1).width=w);
   judul(b,'Daftar Pengunjung');
-  tabel(b,['No','Tanggal','Jam','Nama','WhatsApp','Jenis kelamin','Usia','Jumlah orang','Tahu acara dari','Petugas'],
-    data.map(d=>[d.no,tgl(d.t),new Date(d.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),d.nama,d.hp||'-',d.jk,d.usia,d.jml,d.info,d.petugas]));
-  b.autoFilter={from:'A5',to:'J5'};
+  tabel(b,['No','Tanggal','Jam','Nama','WhatsApp','Jenis pengunjung','Jenis kelamin','Usia','Tahu acara dari'],data.map(d=>[d.no,tgl(d.t),jam(d.t),d.nama,d.hp,d.tipe,d.jk,d.usia,d.info]));
+  b.autoFilter={from:'A5',to:'I5'};
   const k=wb.addWorksheet('Keterangan');k.columns=[{width:20},{width:70}];
-  tabel(k,['Kolom','Arti'],[['No','Nomor registrasi. Nomor yang dihapus tidak dipakai lagi.'],['Tanggal dan Jam','Waktu pengunjung didaftarkan.'],['Jumlah orang','Pendaftar beserta rombongannya.'],['Jenis kelamin, Usia','Data pendaftar saja, bukan seluruh rombongan.'],['Petugas','Akun yang mendaftarkan.']]);
+  tabel(k,['Kolom','Arti'],[['No','Nomor registrasi. Nomor yang dihapus tidak dipakai lagi.'],['Tanggal dan Jam','Waktu pengunjung didaftarkan.'],['Jenis pengunjung','Customer biasa atau jastiper, sesuai isian pengunjung.'],['WhatsApp','Satu nomor hanya bisa mendaftar sekali per hari.']]);
   return wb;
 }
 $('unduh').onclick=async()=>{
@@ -223,52 +212,54 @@ $('unduh').onclick=async()=>{
     a.download='laporan-pengunjung-salebration.xlsx';a.click();
   }catch(err){$('status').textContent='Gagal membuat file Excel. Muat ulang halaman.'}
 };
-$('hariPilih').onchange=e=>{e.target.dataset.manual=1;grafik()};
-if(firebaseConfig.apiKey.startsWith('ISI_')){$('login').hidden=false;$('galat').textContent='Konfigurasi Firebase belum diisi di dalam file ini.';$('login').onsubmit=e=>e.preventDefault()}
-else{
-  firebase.initializeApp(firebaseConfig);
-  const auth=firebase.auth();db=firebase.firestore();col=db.collection('salebration_pengunjung');
-  $('login').onsubmit=async e=>{e.preventDefault();$('galat').textContent='Memeriksa…';
-    try{await auth.signInWithEmailAndPassword($('email').value.trim().toLowerCase().split('@')[0]+'@salebration.local',$('sandi').value)}catch(err){$('galat').textContent='Gagal masuk ('+err.code+'). Periksa username, kata sandi, dan internet.'}};
-  $('keluar').onclick=()=>auth.signOut();
-  const daftar=db.collection('salebration_petugas');
-  let stopAkun=null;
+function petugas(){
+  const auth=firebase.auth(), daftar=db.collection('salebration_petugas');
   const kedua=firebase.initializeApp(firebaseConfig,'pembuat').auth();
   kedua.setPersistence(firebase.auth.Auth.Persistence.NONE);
+  const url=location.href.split('#')[0]+'#daftar';
+  new QRCode($('qr'),{text:url,width:260,height:260});$('tautan').href=url;
+  $('login').onsubmit=async e=>{e.preventDefault();$('galat').textContent='Memeriksa…';
+    try{await auth.signInWithEmailAndPassword($('email').value.trim().toLowerCase().split('@')[0]+'@salebration.local',$('sandi').value)}catch(err){$('galat').textContent='Gagal masuk ('+err.code+').'}};
+  $('keluar').onclick=()=>auth.signOut();
+  $('suara').onclick=()=>{audio=new (window.AudioContext||window.webkitAudioContext)();$('suara').textContent='Suara aktif';beritahu({no:0,nama:'Tes notifikasi',tipe:'percobaan'})};
+  $('cari').oninput=tampil;
+  $('hariPilih').onchange=e=>{e.target.dataset.manual=1;grafik()};
   $('baru').onsubmit=async e=>{
     e.preventDefault();
-    const nm=$('u').value.trim().toLowerCase(), tombol=e.target.querySelector('button');
+    const nm=$('u').value.trim().toLowerCase();
     if(!/^[a-z0-9._-]{3,20}$/.test(nm)||nm==='admin'){$('hasil').textContent='Username 3-20 karakter: huruf kecil, angka, titik, - atau _.';return}
-    tombol.disabled=true;
     try{
       const c=await kedua.createUserWithEmailAndPassword(nm+'@salebration.local',$('p').value);
       await daftar.doc(c.user.uid).set({username:nm,aktif:true});
       await kedua.signOut();$('baru').reset();$('hasil').textContent=`Akun ${nm} dibuat.`;
     }catch(err){$('hasil').textContent=err.code==='auth/email-already-in-use'?'Username sudah dipakai.':'Gagal membuat akun ('+err.code+').'}
-    tombol.disabled=false;
   };
   auth.onAuthStateChanged(u=>{
     if(stop){stop();stop=null}
     if(stopAkun){stopAkun();stopAkun=null}
     $('login').hidden=!!u;document.querySelector('main').hidden=!u;
-    data=[];tampil();$('akun').replaceChildren();$('galat').textContent='';
+    saya=u?u.email.split('@')[0]:'';data=[];tampil();$('akun').replaceChildren();$('galat').textContent='';
     if(!u){$('sandi').value='';return}
-    saya=u.email.split('@')[0];
-    const bos=u.email==='admin@salebration.local';
-    $('admin').hidden=!bos;document.querySelector('main').classList.toggle('bos',bos);$('unduh').hidden=!bos;
-    $('kolomForm').hidden=bos;$('batal').hidden=bos;
+    const bos=saya==='admin';
+    $('admin').hidden=!bos;$('unduh').hidden=!bos;
+    let awal=true;
+    stop=col.orderBy('no').onSnapshot({includeMetadataChanges:true},snap=>{
+      data=snap.docs.map(d=>{const v=d.data({serverTimestamps:'estimate'});return {...v,t:v.t.toMillis()}});
+      if(!snap.metadata.fromCache){
+        if(!awal)snap.docChanges().filter(c=>c.type==='added').forEach(c=>beritahu(c.doc.data()));
+        awal=false;
+      }
+      $('status').textContent=snap.metadata.fromCache?'Belum tersambung ke server.':'Tersambung. Masuk sebagai '+saya;
+      tampil();
+    },err=>$('status').textContent='Tidak bisa membaca data ('+err.code+'). Periksa akun dan Rules.');
     if(bos)stopAkun=daftar.onSnapshot(snap=>$('akun').replaceChildren(...snap.docs.map(d=>{
       const tr=document.createElement('tr'), a=d.data(), b=document.createElement('button');
       tr.insertCell().textContent=a.username;tr.insertCell().textContent=a.aktif?'Aktif':'Nonaktif';
-      b.textContent=a.aktif?'Nonaktifkan':'Aktifkan';b.onclick=()=>d.ref.update({aktif:!a.aktif});
-      tr.insertCell().append(b);return tr})),err=>$('hasil').textContent='Gagal membaca akun ('+err.code+').');
-    stop=col.orderBy('no').onSnapshot({includeMetadataChanges:true},snap=>{
-      data=snap.docs.map(d=>d.data());
-      $('status').textContent=snap.metadata.fromCache?'Belum tersambung ke server.':'Tersambung. Petugas: '+saya;
-      tampil();
-    },err=>$('status').textContent='Tidak bisa membaca data ('+err.code+'). Periksa Firestore Rules.');
+      b.textContent=a.aktif?'Nonaktifkan':'Aktifkan';b.onclick=()=>d.ref.update({aktif:!a.aktif});tr.insertCell().append(b);return tr})));
   });
 }
+addEventListener('hashchange',()=>location.reload());
+location.hash==='#daftar'?formPublik():petugas();
 </script>
 </body>
 </html>
