@@ -60,6 +60,24 @@ td button{padding:4px 10px}
 #qr img,#qr canvas{max-width:100%;height:auto}
 #notif{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9;border:2px solid #1d1640;background:var(--tix);color:#1d1640;border-radius:10px;padding:14px;font-weight:600;text-align:center}
 .tiket a{color:inherit}
+main.bos{max-width:1100px}
+#tab{grid-column:1/-1;display:flex;gap:4px;border-bottom:2px solid var(--line);overflow-x:auto}
+#tab button{border:0;background:none;border-radius:8px 8px 0 0;color:var(--mute);white-space:nowrap}
+#tab button[aria-selected=true]{background:var(--brand);color:#fff}
+.bos #admin{background:none;border:0;padding:0}
+.kartu{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.kartu h3{margin:0 0 10px;font-size:1rem}
+#grafik{margin-bottom:16px}
+#grafik h2{margin:0 0 8px}
+#batang{display:flex;gap:6px;height:220px;overflow-x:auto}
+.kol{flex:1;min-width:30px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:.8rem}
+.kol i{display:block;width:100%;max-width:44px;background:var(--brand);border-radius:5px 5px 0 0}
+.kol span{color:var(--mute);margin-top:4px}
+#ringkas{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin:0}
+.rk{display:grid;grid-template-columns:minmax(90px,1fr) 1.4fr auto;gap:8px;align-items:center;margin:7px 0;font-size:.92rem}
+.rk u{display:block;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.rk u i{display:block;height:100%;background:var(--brand)}
+.rk b{text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -78,14 +96,17 @@ td button{padding:4px 10px}
 <div id="notif" role="alert" hidden></div>
 <main hidden>
 <header><h1>Registrasi Pengunjung SALEbration</h1><p id="status" role="status"></p><div class="aksi"><button id="suara" type="button">Aktifkan suara notifikasi</button><button id="keluar" type="button">Keluar</button></div></header>
+<nav id="tab" role="tablist" hidden><button data-t="ringkas">Ringkasan</button><button data-t="daftar">Daftar pengunjung</button><button data-t="qr">QR registrasi</button><button data-t="akun">Akun petugas</button></nav>
 <section id="kolomQr"><h2>Pengunjung scan QR ini</h2><div id="qr"></div><p><a id="tautan" target="_blank" style="color:var(--brand)">Buka formulir</a></p></section>
-<section><div class="angka"><div><b id="hari">0</b><span>hari ini</span></div><div><b id="total">0</b><span>total</span></div><div><b id="jastip">0</b><span>jastiper</span></div></div></section>
+<section id="kolomAngka"><div class="angka"><div><b id="hari">0</b><span>hari ini</span></div><div><b id="total">0</b><span>total</span></div><div><b id="jastip">0</b><span>jastiper</span></div></div></section>
 <section class="full" id="admin" hidden>
-<h2>Pergerakan pengunjung</h2><div id="grafik"><select id="hariPilih" aria-label="Pilih tanggal"></select><p id="sorot"></p><div id="batang"></div></div>
-<h2>Rekap</h2><div id="ringkas"></div>
+<div id="grafik" class="kartu"><h2>Pergerakan pengunjung</h2><select id="hariPilih" aria-label="Pilih tanggal"></select><p id="sorot"></p><div id="batang"></div></div>
+<div id="ringkas"></div>
+</section>
+<section class="full" id="kolomAkun" hidden>
 <h2>Akun petugas</h2><form id="baru" autocomplete="off"><div><label for="u">Username petugas baru</label><input id="u" required autocapitalize="none"></div><div><label for="p">Kata sandi (min. 6 karakter)</label><input id="p" required minlength="6"></div><button class="utama">Buat akun petugas</button><p id="hasil" role="status"></p></form><table><tbody id="akun"></tbody></table>
 </section>
-<section class="full"><h2>Daftar pengunjung</h2><input id="cari" type="search" placeholder="Cari nama atau WhatsApp" aria-label="Cari">
+<section class="full" id="kolomDaftar"><h2>Daftar pengunjung</h2><input id="cari" type="search" placeholder="Cari nama atau WhatsApp" aria-label="Cari">
 <div class="aksi"><button id="unduh">Unduh laporan Excel</button></div>
 <div class="gulir"><table><thead><tr><th>No</th><th>Waktu</th><th>Nama</th><th>WhatsApp</th><th>Jenis</th><th>Kelamin</th><th>Usia</th><th>Info</th><th>Aksi</th></tr></thead><tbody id="isi"></tbody></table></div></section>
 </main>
@@ -151,18 +172,30 @@ function grafik(){
   const puncak=jam.find(h=>m[h]===maks), baru=orang(data.filter(d=>Date.now()-d.t<3600000));
   $('sorot').textContent=isiHari.length?`${orang(isiHari)} orang pada tanggal ini. Jam tersibuk ${puncak}.00 (${maks} orang). 60 menit terakhir: ${baru} orang.`:'Belum ada data pengunjung.';
   $('batang').replaceChildren(...jam.map(h=>{
-    const div=document.createElement('div');div.className='bar';
-    const l=document.createElement('span'),w=document.createElement('span'),g=document.createElement('i'),n=document.createElement('b');
-    l.textContent=String(h).padStart(2,'0')+'.00';g.style.width=((m[h]||0)/maks*100)+'%';n.textContent=m[h]||0;
-    w.append(g);div.append(l,w,n);return div}));
+    const div=document.createElement('div');div.className='kol';
+    const n=document.createElement('b'),g=document.createElement('i'),l=document.createElement('span');
+    n.textContent=m[h]||0;g.style.height=((m[h]||0)/maks*150+2)+'px';l.textContent=String(h).padStart(2,'0');
+    div.append(n,g,l);return div}));
 }
 function ringkas(){
   grafik();
-  $('ringkas').replaceChildren(...REKAP.map(([judul,kunci])=>{
-    const t=document.createElement('table'), h=t.createTHead().insertRow();
-    [judul,'Orang'].forEach(v=>h.insertCell().textContent=v);
-    hitungPer(data,kunci).forEach(e=>{const tr=t.insertRow();e.forEach(v=>tr.insertCell().textContent=v)});
-    return t}));
+  $('ringkas').replaceChildren(...REKAP.filter(x=>x[0]!=='Jam').map(([judul,kunci])=>{
+    const kartu=document.createElement('div'), h=document.createElement('h3');
+    kartu.className='kartu';h.textContent=judul;kartu.append(h);
+    const isi=hitungPer(data,kunci);
+    if(!isi.length)kartu.append('Belum ada data.');
+    isi.forEach(([nama,n])=>{
+      const baris=document.createElement('div'),l=document.createElement('span'),u=document.createElement('u'),g=document.createElement('i'),v=document.createElement('b');
+      const persen=Math.round(n/data.length*100);
+      baris.className='rk';l.textContent=nama;g.style.width=persen+'%';v.textContent=`${n} (${persen}%)`;
+      u.append(g);baris.append(l,u,v);kartu.append(baris)});
+    return kartu}));
+}
+function buka(t){
+  const bos=saya==='admin';
+  const tampilkan={admin:bos&&t==='ringkas',kolomAngka:!bos||t==='ringkas',kolomDaftar:!bos||t==='daftar',kolomQr:!bos||t==='qr',kolomAkun:bos&&t==='akun'};
+  Object.entries(tampilkan).forEach(([id,ya])=>$(id).hidden=!ya);
+  $('tab').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t));
 }
 async function hapus(d){
   clearTimeout(waktuHapus);
@@ -223,6 +256,7 @@ function petugas(){
   $('keluar').onclick=()=>auth.signOut();
   $('suara').onclick=()=>{audio=new (window.AudioContext||window.webkitAudioContext)();$('suara').textContent='Suara aktif';beritahu({no:0,nama:'Tes notifikasi',tipe:'percobaan'})};
   $('cari').oninput=tampil;
+  $('tab').onclick=e=>{if(e.target.dataset.t)buka(e.target.dataset.t)};
   $('hariPilih').onchange=e=>{e.target.dataset.manual=1;grafik()};
   $('baru').onsubmit=async e=>{
     e.preventDefault();
@@ -241,7 +275,7 @@ function petugas(){
     saya=u?u.email.split('@')[0]:'';data=[];tampil();$('akun').replaceChildren();$('galat').textContent='';
     if(!u){$('sandi').value='';return}
     const bos=saya==='admin';
-    $('admin').hidden=!bos;$('unduh').hidden=!bos;
+    $('tab').hidden=!bos;$('unduh').hidden=!bos;document.querySelector('main').classList.toggle('bos',bos);buka('ringkas');
     let awal=true;
     stop=col.orderBy('no').onSnapshot({includeMetadataChanges:true},snap=>{
       data=snap.docs.map(d=>{const v=d.data({serverTimestamps:'estimate'});return {...v,t:v.t.toMillis()}});
