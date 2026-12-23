@@ -107,7 +107,7 @@ body.publik{background:#d63277 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQ
 <label for="usia">Kelompok usia</label><select id="usia" required><option value="">Pilih</option><option>Di bawah 18</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45 ke atas</option></select>
 <label for="info">Tahu acara dari</label><select id="info" required><option value="">Pilih</option><option>Instagram</option><option>TikTok</option><option>Teman atau keluarga</option><option>Tenant</option><option>Lewat lokasi</option><option>Lainnya</option></select>
 <p>Data dipakai hanya untuk keperluan acara SALEbration.</p><button class="utama">Ambil nomor registrasi</button><p id="pesan" role="status"></p></form>
-<div id="sukses" class="tiket" hidden>Nomor registrasi Anda<b id="no"></b><span id="siapa"></span><p style="color:inherit">Tunjukkan layar ini ke petugas.</p></div>
+<div id="sukses" class="tiket" hidden>Nomor registrasi Anda<b id="no"></b><span id="siapa"></span><p style="color:inherit">Tunjukkan layar ini ke petugas.</p><button id="ulang" type="button">Daftarkan orang lain</button></div>
 </div>
 </div>
 <form id="login" hidden><h2>Masuk petugas</h2><label for="email">Username</label><input id="email" required autocomplete="username" autocapitalize="none"><label for="sandi">Kata sandi</label><input id="sandi" type="password" required autocomplete="current-password"><button class="utama">Masuk</button><p id="galat" role="status"></p></form>
@@ -125,7 +125,7 @@ body.publik{background:#d63277 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQ
 <h2>Akun petugas</h2><form id="baru" autocomplete="off"><div><label for="u">Username petugas baru</label><input id="u" required autocapitalize="none"></div><div><label for="p">Kata sandi (min. 6 karakter)</label><input id="p" required minlength="6"></div><button class="utama">Buat akun petugas</button><p id="hasil" role="status"></p></form><table><tbody id="akun"></tbody></table>
 </section>
 <section class="full" id="kolomDaftar"><h2>Daftar pengunjung</h2><input id="cari" type="search" placeholder="Cari nama atau WhatsApp" aria-label="Cari">
-<div class="aksi"><button id="unduh">Unduh laporan Excel</button></div>
+<div class="aksi"><button id="unduh">Unduh laporan Excel</button><button id="reset" hidden>Hapus semua &amp; mulai dari nomor 1</button></div>
 <div class="gulir"><table><thead><tr><th>No</th><th>Waktu</th><th>Nama</th><th>WhatsApp</th><th>Jenis</th><th>Kelamin</th><th>Usia</th><th>Info</th><th>Aksi</th></tr></thead><tbody id="isi"></tbody></table></div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
@@ -150,6 +150,7 @@ function formPublik(){
   $('publik').hidden=false;document.body.classList.add('publik');
   const tiket=v=>{$('f').hidden=true;$('sukses').hidden=false;$('no').textContent=String(v.no).padStart(3,'0');$('siapa').textContent=v.nama+', '+v.hari};
   try{const v=JSON.parse(localStorage.getItem('salebration-tiket'));if(v&&v.hari===hariIni())tiket(v)}catch(e){}
+  $('ulang').onclick=()=>{try{localStorage.removeItem('salebration-tiket')}catch(e){}location.reload()};
   $('f').onsubmit=async e=>{
     e.preventDefault();
     const nama=$('nama').value.trim(), hp=$('hp').value.replace(/\D/g,'').replace(/^0/,'62'), tombol=$('f').querySelector('button');
@@ -215,11 +216,28 @@ function buka(t){
   Object.entries(tampilkan).forEach(([id,ya])=>$(id).hidden=!ya);
   $('tab').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t));
 }
+async function nolkanJikaKosong(){
+  const server={source:'server'}, c=await hitung.get(server);
+  if(!c.exists||!(await col.limit(1).get(server)).empty)return;
+  await db.runTransaction(async tx=>{const x=await tx.get(hitung);if(x.exists&&x.data().no===c.data().no)tx.delete(hitung)});
+}
+async function resetSemua(){
+  if(!confirm('Hapus SEMUA data pengunjung dan mulai lagi dari nomor 1? Unduh laporan dulu. Tindakan ini tidak bisa dibatalkan.'))return;
+  const tombol=$('reset');tombol.disabled=true;tombol.textContent='Menghapus…';
+  try{
+    const server={source:'server'};
+    const dok=[...(await col.get(server)).docs,...(await wa.get(server)).docs];
+    for(let i=0;i<dok.length;i+=400){const b=db.batch();dok.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
+    await hitung.delete();
+    alert('Selesai. Pendaftar berikutnya mendapat nomor 1.');
+  }catch(err){alert('Gagal ('+err.code+'). Periksa Firestore Rules.')}
+  tombol.disabled=false;tombol.textContent='Hapus semua & mulai dari nomor 1';
+}
 async function hapus(d){
   clearTimeout(waktuHapus);
   if(hapusNo!==d.no){hapusNo=d.no;tampil();waktuHapus=setTimeout(()=>{hapusNo=0;tampil()},4000);return}
   hapusNo=0;
-  try{const b=db.batch();b.delete(col.doc(String(d.no)));b.delete(wa.doc(d.waId));await b.commit()}catch(err){alert('Gagal menghapus ('+err.code+').')}
+  try{const b=db.batch();b.delete(col.doc(String(d.no)));b.delete(wa.doc(d.waId));await b.commit();await nolkanJikaKosong()}catch(err){alert('Gagal menghapus ('+err.code+').')}
 }
 function tampil(){
   if(saya==='admin')ringkas();
@@ -273,7 +291,7 @@ function petugas(){
     try{await auth.signInWithEmailAndPassword($('email').value.trim().toLowerCase().split('@')[0]+'@salebration.local',$('sandi').value)}catch(err){$('galat').textContent='Gagal masuk ('+err.code+').'}};
   $('keluar').onclick=()=>auth.signOut();
   $('suara').onclick=()=>{audio=new (window.AudioContext||window.webkitAudioContext)();$('suara').textContent='Suara aktif';beritahu({no:0,nama:'Tes notifikasi',tipe:'percobaan'})};
-  $('cari').oninput=tampil;
+  $('cari').oninput=tampil;$('reset').onclick=resetSemua;
   $('tab').onclick=e=>{if(e.target.dataset.t)buka(e.target.dataset.t)};
   $('hariPilih').onchange=e=>{e.target.dataset.manual=1;grafik()};
   $('baru').onsubmit=async e=>{
@@ -293,7 +311,7 @@ function petugas(){
     saya=u?u.email.split('@')[0]:'';data=[];tampil();$('akun').replaceChildren();$('galat').textContent='';
     if(!u){$('sandi').value='';return}
     const bos=saya==='admin';
-    $('tab').hidden=!bos;$('unduh').hidden=!bos;document.querySelector('main').classList.toggle('bos',bos);buka('ringkas');
+    $('tab').hidden=!bos;$('unduh').hidden=!bos;$('reset').hidden=!bos;document.querySelector('main').classList.toggle('bos',bos);buka('ringkas');
     let awal=true;
     stop=col.orderBy('no').onSnapshot({includeMetadataChanges:true},snap=>{
       data=snap.docs.map(d=>{const v=d.data({serverTimestamps:'estimate'});return {...v,t:v.t.toMillis()}});
