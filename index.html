@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Registrasi Pengunjung SALEbration</title>
+<meta name="claude:search" content="Aplikasi registrasi pengunjung bazaar untuk panitia di pintu masuk. Mencatat data pengunjung, memberi nomor antrean, menghitung jumlah orang, dan mengekspor CSV.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f2f8;--card:#fff;--ink:#1d1640;--mute:#625d7d;--line:#d6d3e6;--brand:#c2185b;--tix:#ffd447;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141027;--card:#1f1938;--ink:#f1eefc;--mute:#aca6c8;--line:#3b3360;--brand:#e8458a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141027;--card:#1f1938;--ink:#f1eefc;--mute:#aca6c8;--line:#3b3360;--brand:#e8458a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+header,.full{grid-column:1/-1}
+h1{margin:0;font-size:2rem;font-weight:800;line-height:1.1}
+h2{margin:0 0 10px;font-size:1.15rem}
+p{margin:4px 0;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px;width:100%}
+button{cursor:pointer;width:auto;font-weight:600}
+.utama{width:100%;margin-top:16px;background:var(--brand);border-color:var(--brand);color:#fff;font-size:1.15rem;padding:14px}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.tiket{background:var(--tix);color:#1d1640;border-radius:12px;padding:20px;text-align:center;border:2px dashed #1d1640}
+.tiket b{display:block;font-size:4.5rem;font-weight:800;line-height:1}
+.angka{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.angka b{display:block;font-size:1.7rem}
+.angka span{color:var(--mute);font-size:.85rem}
+#pesan{font-weight:600;color:var(--brand);min-height:1.4em}
+.aksi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.gulir{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+#login{max-width:380px;margin:40px auto;padding:16px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<form id="login" hidden><h2>Masuk petugas</h2><label for="email">Username</label><input id="email" required autocomplete="username" autocapitalize="none" spellcheck="false"><label for="sandi">Kata sandi</label><input id="sandi" type="password" required autocomplete="current-password"><button class="utama">Masuk</button><p id="galat" role="status">Menghubungkan…</p></form>
+<main hidden>
+<header><h1>Registrasi Pengunjung SALEbration</h1><p>29–31 Januari 2027, Nirmana Falatehan, Blok M · 10.00–21.00</p></header>
+
+<section id="kolomForm">
+<form id="f" autocomplete="off">
+<label for="nama">Nama pengunjung</label><input id="nama" required maxlength="60">
+<label for="hp">No. WhatsApp (opsional)</label><input id="hp" inputmode="tel" maxlength="20">
+<label for="jk">Jenis kelamin</label><select id="jk"><option>Perempuan</option><option>Laki-laki</option></select>
+<label for="usia">Kelompok usia</label><select id="usia"><option>Di bawah 18</option><option selected>18–24</option><option>25–34</option><option>35–44</option><option>45 ke atas</option></select>
+<label for="jml">Jumlah orang (termasuk pendaftar)</label><input id="jml" type="number" min="1" max="50" value="1" required>
+<label for="info">Tahu acara dari</label><select id="info"><option>Instagram</option><option>TikTok</option><option>Teman atau keluarga</option><option>Tenant</option><option>Lewat lokasi</option><option>Lainnya</option></select>
+<button class="utama">Daftarkan pengunjung</button>
+<div id="pesan" role="status"></div>
+</form>
+</section>
+
+<section>
+<div class="tiket">Nomor registrasi terakhir<b id="no">–</b><span id="siapa">Belum ada pengunjung</span></div>
+<div class="angka">
+<div><b id="hari">0</b><span>orang hari ini</span></div>
+<div><b id="total">0</b><span>total orang</span></div>
+<div><b id="daftar">0</b><span>registrasi</span></div>
+</div>
+<p id="status" role="status"></p><p>Data tersambung antar perangkat. Gunakan hanya untuk keperluan acara.</p><button id="keluar" type="button">Keluar</button>
+</section>
+
+<section class="full" id="admin" hidden>
+<h2>Pantauan pengunjung</h2><div id="ringkas" class="gulir"></div>
+<h2>Akun petugas</h2>
+<form id="baru" autocomplete="off"><label for="u">Username petugas baru</label><input id="u" required autocapitalize="none"><label for="p">Kata sandi (minimal 6 karakter)</label><input id="p" required minlength="6"><button class="utama">Buat akun petugas</button><p id="hasil" role="status"></p></form>
+<table><tbody id="akun"></tbody></table>
+</section>
+<section class="full">
+<h2>Daftar pengunjung</h2>
+<input id="cari" type="search" placeholder="Cari nama atau nomor WhatsApp" aria-label="Cari pengunjung">
+<div class="aksi"><button id="unduh">Unduh CSV</button><button id="batal">Hapus registrasi terakhir saya</button></div>
+<div class="gulir"><table><thead><tr><th>No</th><th>Waktu</th><th>Nama</th><th>WhatsApp</th><th>Kelamin</th><th>Usia</th><th>Orang</th><th>Info</th><th>Petugas</th></tr></thead><tbody id="isi"></tbody></table></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const KEY='salebration-pengunjung', $=id=>document.getElementById(id);
+// GANTI dengan konfigurasi dari Firebase Console > Project settings > Your apps
+const firebaseConfig={
+  apiKey:"AIzaSyDaDzAkAaw6A9Di7hRQJGCg9OJoHh7DTws",
+  authDomain:"salebration-3d03d.firebaseapp.com",
+  projectId:"salebration-3d03d",
+  storageBucket:"salebration-3d03d.firebasestorage.app",
+  messagingSenderId:"427072789588",
+  appId:"1:427072789588:web:c02a9c709763493b65a1c1"
+};
+let data=[], db, col, saya='', stop=null, yakin=0;
+const tgl=t=>new Date(t).toLocaleDateString('id-ID');
+const jam=t=>new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const baris=d=>[d.no,jam(d.t),d.nama,d.hp,d.jk,d.usia,d.jml,d.info,d.petugas];
+const orang=a=>a.reduce((s,d)=>s+d.jml,0);
+function ringkas(){
+  const blok=(judul,kunci)=>{
+    const m={};data.forEach(d=>{const k=kunci(d);m[k]=(m[k]||0)+d.jml});
+    const t=document.createElement('table'), h=t.createTHead().insertRow();
+    [judul,'Orang'].forEach(v=>h.insertCell().textContent=v);
+    Object.entries(m).forEach(e=>{const tr=t.insertRow();e.forEach(v=>tr.insertCell().textContent=v)});
+    return t};
+  $('ringkas').replaceChildren(blok('Tanggal',d=>tgl(d.t)),blok('Jam',d=>String(new Date(d.t).getHours()).padStart(2,'0')+'.00'),blok('Petugas',d=>d.petugas),blok('Jenis kelamin',d=>d.jk),blok('Usia',d=>d.usia),blok('Tahu dari',d=>d.info));
+}
+function tampil(){
+  ringkas();
+  const q=$('cari').value.toLowerCase(), akhir=data[data.length-1];
+  $('no').textContent=akhir?String(akhir.no).padStart(3,'0'):'–';
+  $('siapa').textContent=akhir?`${akhir.nama}, ${akhir.jml} orang`:'Belum ada pengunjung';
+  $('hari').textContent=orang(data.filter(d=>tgl(d.t)===tgl(Date.now())));
+  $('total').textContent=orang(data);$('daftar').textContent=data.length;
+  $('isi').replaceChildren(...data.filter(d=>(d.nama+' '+d.hp).toLowerCase().includes(q)).reverse().map(d=>{
+    const tr=document.createElement('tr');
+    baris(d).forEach(v=>tr.insertCell().textContent=v);return tr}));
+}
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  const nama=$('nama').value.trim(), hp=$('hp').value.replace(/[^\d+]/g,''), tombol=e.target.querySelector('.utama');
+  if(!nama){$('pesan').textContent='Isi nama pengunjung.';return}
+  if(!navigator.onLine){$('pesan').textContent='Tidak ada internet. Sambungkan lalu daftarkan lagi.';return}
+  const lama=hp&&data.find(d=>d.hp===hp&&tgl(d.t)===tgl(Date.now()));
+  if(lama){$('pesan').textContent=`Nomor ini sudah terdaftar hari ini: ${lama.nama}, no. ${lama.no}.`;return}
+  const isian={t:Date.now(),nama,hp,jk:$('jk').value,usia:$('usia').value,jml:+$('jml').value,info:$('info').value,petugas:saya};
+  const hitung=db.doc('salebration_meta/counter');
+  tombol.disabled=true;$('pesan').textContent='Menyimpan…';
+  try{
+    const no=await db.runTransaction(async tx=>{
+      const c=await tx.get(hitung), n=(c.exists?c.data().no:0)+1;
+      tx.set(hitung,{no:n});tx.set(col.doc(String(n)),{no:n,...isian});return n;
+    });
+    $('pesan').textContent=`${nama} terdaftar dengan nomor ${no}.`;$('f').reset();$('nama').focus();
+  }catch(err){$('pesan').textContent='Gagal menyimpan ('+err.code+'). Coba lagi.'}
+  tombol.disabled=false;
+};
+$('cari').oninput=tampil;
+$('batal').onclick=async()=>{
+  const akhir=data.filter(d=>d.petugas===saya).pop();
+  if(!akhir)return;
+  if(!yakin){yakin=akhir.no;$('batal').textContent=`Ketuk lagi untuk hapus no. ${akhir.no}`;setTimeout(()=>{yakin=0;$('batal').textContent='Hapus registrasi terakhir saya'},4000);return}
+  const no=yakin;yakin=0;$('batal').textContent='Hapus registrasi terakhir saya';
+  try{await col.doc(String(no)).delete()}catch(err){$('pesan').textContent='Gagal menghapus ('+err.code+').'}
+};
+$('unduh').onclick=async()=>{
+  const sel=v=>{let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+  const csv='\ufeff'+[['No','Waktu','Nama','WhatsApp','Jenis kelamin','Usia','Jumlah orang','Info','Petugas'],...data.map(baris)].map(r=>r.map(sel).join(';')).join('\r\n');
+  const filename='pengunjung-salebration.csv';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=filename;a.click();
+};
+if(firebaseConfig.apiKey.startsWith('ISI_')){$('login').hidden=false;$('galat').textContent='Konfigurasi Firebase belum diisi di dalam file ini.';$('login').onsubmit=e=>e.preventDefault()}
+else{
+  firebase.initializeApp(firebaseConfig);
+  const auth=firebase.auth();db=firebase.firestore();col=db.collection('salebration_pengunjung');
+  $('login').onsubmit=async e=>{e.preventDefault();$('galat').textContent='Memeriksa…';
+    try{await auth.signInWithEmailAndPassword($('email').value.trim().toLowerCase()+'@salebration.local',$('sandi').value)}catch(err){$('galat').textContent='Gagal masuk. Periksa username, kata sandi, dan internet.'}};
+  $('keluar').onclick=()=>auth.signOut();
+  const daftar=db.collection('salebration_petugas');
+  let stopAkun=null;
+  const kedua=firebase.initializeApp(firebaseConfig,'pembuat').auth();
+  kedua.setPersistence(firebase.auth.Auth.Persistence.NONE);
+  $('baru').onsubmit=async e=>{
+    e.preventDefault();
+    const nm=$('u').value.trim().toLowerCase(), tombol=e.target.querySelector('button');
+    if(!/^[a-z0-9._-]{3,20}$/.test(nm)||nm==='admin'){$('hasil').textContent='Username 3-20 karakter: huruf kecil, angka, titik, - atau _.';return}
+    tombol.disabled=true;
+    try{
+      const c=await kedua.createUserWithEmailAndPassword(nm+'@salebration.local',$('p').value);
+      await daftar.doc(c.user.uid).set({username:nm,aktif:true});
+      await kedua.signOut();$('baru').reset();$('hasil').textContent=`Akun ${nm} dibuat.`;
+    }catch(err){$('hasil').textContent=err.code==='auth/email-already-in-use'?'Username sudah dipakai.':'Gagal membuat akun ('+err.code+').'}
+    tombol.disabled=false;
+  };
+  auth.onAuthStateChanged(u=>{
+    if(stop){stop();stop=null}
+    if(stopAkun){stopAkun();stopAkun=null}
+    $('login').hidden=!!u;document.querySelector('main').hidden=!u;
+    data=[];tampil();$('akun').replaceChildren();$('galat').textContent='';
+    if(!u){$('sandi').value='';return}
+    saya=u.email.split('@')[0];
+    const bos=u.email==='admin@salebration.local';
+    $('admin').hidden=!bos;$('unduh').hidden=!bos;
+    $('kolomForm').hidden=bos;$('batal').hidden=bos;
+    if(bos)stopAkun=daftar.onSnapshot(snap=>$('akun').replaceChildren(...snap.docs.map(d=>{
+      const tr=document.createElement('tr'), a=d.data(), b=document.createElement('button');
+      tr.insertCell().textContent=a.username;tr.insertCell().textContent=a.aktif?'Aktif':'Nonaktif';
+      b.textContent=a.aktif?'Nonaktifkan':'Aktifkan';b.onclick=()=>d.ref.update({aktif:!a.aktif});
+      tr.insertCell().append(b);return tr})),err=>$('hasil').textContent='Gagal membaca akun ('+err.code+').');
+    stop=col.orderBy('no').onSnapshot({includeMetadataChanges:true},snap=>{
+      data=snap.docs.map(d=>d.data());
+      $('status').textContent=snap.metadata.fromCache?'Belum tersambung ke server.':'Tersambung. Petugas: '+saya;
+      tampil();
+    },err=>$('status').textContent='Tidak bisa membaca data ('+err.code+'). Periksa Firestore Rules.');
+  });
+}
+</script>
+</body>
+</html>
